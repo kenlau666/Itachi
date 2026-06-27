@@ -1,0 +1,7 @@
+Project Alpha — Inventory Service
+
+Alpha is the inventory microservice. It owns stock levels, reservations, and
+restock thresholds for every SKU. It exposes a gRPC API consumed by the order
+service and publishes stock-change events to the shared event bus. The known
+hot spot is the reservation path under flash-sale load, where optimistic
+locking causes retry storms. A planned fix is to shard reservations by SKU.

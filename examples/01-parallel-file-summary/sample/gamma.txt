@@ -1,0 +1,6 @@
+Project Gamma — Notification Fanout
+
+Gamma turns one domain event into many user-facing notifications across email,
+push, and SMS. It deduplicates, respects per-user quiet hours and channel
+preferences, and rate-limits per provider. Gamma is mostly stateless and scales
+horizontally; its only state is a short-lived dedupe cache in Redis.

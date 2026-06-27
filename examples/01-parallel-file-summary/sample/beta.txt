@@ -1,0 +1,7 @@
+Project Beta — Billing Reconciliation
+
+Beta runs nightly reconciliation between the payment processor's ledger and our
+internal invoices. It flags mismatches, auto-resolves rounding differences under
+one cent, and escalates everything else to the finance queue. Beta is the most
+compliance-sensitive component: every decision it makes is written to an
+append-only audit log retained for seven years.

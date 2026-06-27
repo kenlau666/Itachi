@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.DS_Store
+/scratch/
+*.tsbuildinfo
+
+# Itachi runtime artifacts
+.itachi-worktrees/
+*.audit.jsonl
+itachi-audit.jsonl
