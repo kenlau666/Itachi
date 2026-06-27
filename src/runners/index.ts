@@ -10,3 +10,9 @@ export {
   buildContainerArgs,
   containerWrapper,
 } from "./container.ts";
+export {
+  type VmProvider,
+  type VmLaunchContext,
+  type CommandVmConfig,
+  CommandVmProvider,
+} from "./vm.ts";

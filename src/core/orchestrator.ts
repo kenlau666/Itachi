@@ -17,6 +17,7 @@ import { defaults } from "../config/defaults.ts";
 import { CliRunner } from "../runners/cli.ts";
 import { SandboxRunner } from "../runners/sandbox.ts";
 import type { ContainerConfig } from "../runners/container.ts";
+import type { VmProvider } from "../runners/vm.ts";
 import { type SafetyConfig, type ActionOutcome, processActions } from "../safety/gate.ts";
 
 export interface DecomposeContext {
@@ -67,6 +68,8 @@ export interface RunJobOptions<G, T, O> {
   repoRoot?: string;
   /** Container isolation config (used when isolation resolves to "container"). */
   container?: ContainerConfig;
+  /** VM/cloud sandbox provider (used when isolation resolves to "vm"). */
+  vm?: VmProvider;
   /** Safety layer: action policy, approval channel, broker, audit, kill switch. */
   safety?: SafetyConfig;
   /** Inject a fully custom runner (advanced; overrides the default CLI+sandbox). */
@@ -137,6 +140,7 @@ export async function runJob<G, T = unknown, O = unknown>(
       repoRoot: opts.repoRoot,
       runnerOptions: opts.runner,
       container: opts.container,
+      vm: opts.vm,
     });
   const runFn: RunFn<T> =
     opts.runFn ??

@@ -103,10 +103,10 @@ test("worktree: provisioning failure returns a failed envelope, not a throw", as
   assert.equal(inner.lastSpec, null, "inner must not run when provisioning fails");
 });
 
-test("vm: not implemented yet -> failed envelope", async () => {
+test("vm without a provider -> failed envelope (fail closed)", async () => {
   const inner = new RecordingInner();
   const runner = new SandboxRunner({ inner, defaultLevel: "vm" });
   const res = await runner.run(baseSpec({ isolation: "vm" }), 0);
   assert.equal(res.status, "failed");
-  assert.match(res.error ?? "", /not implemented yet \(Phase 5\)/);
+  assert.match(res.error ?? "", /requires a VmProvider/);
 });

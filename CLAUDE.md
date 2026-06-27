@@ -42,7 +42,7 @@ Knowledge-base conventions (how docs grow): [docs/README.md](docs/README.md).
 | Directory | Purpose | Key Files |
 |-----------|---------|-----------|
 | `src/core/` | The engine: spec, result, runner, scheduler, orchestrator, depth guard, CloneRunner seam | `orchestrator.ts`, `runner.ts`, `scheduler.ts`, `runner-types.ts` |
-| `src/runners/` | Execution backends behind the CloneRunner seam | `cli.ts`, `sandbox.ts` (worktree), `container.ts` |
+| `src/runners/` | Execution backends behind the CloneRunner seam | `cli.ts`, `sandbox.ts` (worktree), `container.ts`, `vm.ts` |
 | `src/safety/` | Capability containment: audit, policy, approval, broker, gate | `gate.ts`, `policy.ts`, `broker.ts`, `approval.ts`, `audit.ts` |
 | `src/roles/` | Reusable clone profiles (model + tool scope + system prompt) | `role.ts`, `executor.ts`, `researcher.ts`, `writer.ts`, `judge.ts` |
 | `src/patterns/` | Decomposition strategies (goal → `CloneSpec[]`) | `map-items.ts`, `fan-out-research.ts`, `split-by-section.ts` |

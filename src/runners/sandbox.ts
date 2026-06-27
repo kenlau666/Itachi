@@ -14,6 +14,7 @@ import { type CloneResult, failedResult } from "../core/result.ts";
 import type { RunnerOptions } from "../core/runner.ts";
 import { CliRunner } from "./cli.ts";
 import { type ContainerConfig, type ContainerMount, containerWrapper } from "./container.ts";
+import type { VmProvider } from "./vm.ts";
 
 export type ExecFn = (
   cmd: string,
@@ -46,6 +47,8 @@ export interface SandboxRunnerOptions {
   runnerOptions?: RunnerOptions;
   /** Container isolation config (Phase 4). */
   container?: ContainerConfig;
+  /** VM / cloud sandbox provider (Phase 5). */
+  vm?: VmProvider;
 }
 
 interface Box {
@@ -71,13 +74,7 @@ export class SandboxRunner implements CloneRunner {
       return this.runInContainer(spec, index, ctx);
     }
     if (level === "vm") {
-      return failedResult(
-        spec.key,
-        spec.role,
-        spec.model,
-        "failed",
-        `isolation "vm" not implemented yet (Phase 5); use "container", "worktree", or "inherit"`,
-      );
+      return this.runInVm(spec, index, ctx);
     }
 
     // worktree
@@ -130,6 +127,35 @@ export class SandboxRunner implements CloneRunner {
     });
     // Inside the container the clone is scoped to the container work path only.
     const scoped: CloneSpec = { ...spec, addDirs: mount ? [containerPath] : [] };
+    return runner.run(scoped, index, ctx);
+  }
+
+  /** Run the clone in a remote VM/cloud sandbox via the configured provider. */
+  private runInVm(spec: CloneSpec, index: number, ctx: RunContext): Promise<CloneResult> {
+    const provider = this.opts.vm;
+    if (!provider) {
+      return Promise.resolve(
+        failedResult(
+          spec.key,
+          spec.role,
+          spec.model,
+          "failed",
+          `isolation "vm" requires a VmProvider (SandboxRunnerOptions.vm / runJob opts.vm); none configured`,
+        ),
+      );
+    }
+    const safeKey = spec.key.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const name = `itachi-${safeKey}-${index}`;
+
+    const runner = new CliRunner({
+      ...this.opts.runnerOptions,
+      commandWrapper: (cli, claudeArgs) => provider.wrap(cli, claudeArgs, { name, spec }),
+      onKill: () => {
+        void provider.teardown?.(name);
+      },
+    });
+    // The provider/image owns the remote workspace; don't pass host paths.
+    const scoped: CloneSpec = { ...spec, addDirs: [] };
     return runner.run(scoped, index, ctx);
   }
 

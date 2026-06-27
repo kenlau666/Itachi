@@ -45,6 +45,7 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `JsonlAuditSink` / `MemoryAuditSink` / `NullAuditSink` | safety/audit.ts | Append-only event sinks (file / in-memory / no-op) |
 | `AutoDenyChannel` / `AutoApproveChannel` / `CallbackChannel` / `CliPromptChannel` | safety/approval.ts | Approval channels (deny-by-default; callback for cloud; prompt for local) |
 | `HandlerBroker` | safety/broker.ts | Holds credentials; executes approved actions by kind. Clones never see secrets |
+| `CommandVmProvider` | runners/vm.ts | Reference `VmProvider`: wraps the clone in a launcher CLI (`{name}` substitution) + teardown |
 
 ## Exported Types
 
@@ -61,6 +62,7 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `MergeFn<T,O>` / `RunJobOptions<G,T,O>` / `JobOutcome<T,O>` | core/orchestrator.ts | Merge fn; job options (isolation/container/safety/runnerImpl); job outcome |
 | `SandboxRunnerOptions` / `ExecFn` | runners/sandbox.ts | Sandbox config; injectable exec for tests |
 | `ContainerConfig` / `ContainerMount` | runners/container.ts | Container runtime/image/network/mounts/limits config |
+| `VmProvider` / `VmLaunchContext` / `CommandVmConfig` | runners/vm.ts | VM/cloud sandbox provider seam, launch context, command-adapter config |
 | `AuditEvent` / `AuditSink` | safety/audit.ts | Audit event shape; sink interface |
 | `ActionRequest` / `Disposition` / `ActionPolicy` / `DefaultPolicyOptions` | safety/policy.ts | Proposed action; auto/approve/deny; classifier interface + options |
 | `ApprovalChannel` | safety/approval.ts | Human/automated approval interface |
