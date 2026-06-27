@@ -16,6 +16,10 @@ import { childDepthEnv } from "./depth.ts";
 import type { CloneSpec } from "./clone.ts";
 import type { CloneResult, CloneMeta, CloneStatus } from "./result.ts";
 
+/** Rewrites the (command, args) pair just before spawn — e.g. to wrap the
+ *  `claude` invocation in `docker run …`. Identity by default. */
+export type CommandWrapper = (cli: string, args: string[]) => [string, string[]];
+
 export interface RunnerOptions {
   cliPath?: string;
   /** Build argv but do not spawn; result carries `argv` for inspection. */
@@ -28,6 +32,8 @@ export interface RunnerOptions {
   cwd?: string;
   /** Kill switch — aborting SIGKILLs the in-flight clone process. */
   signal?: AbortSignal;
+  /** Wrap the spawn command (e.g. run the clone inside a container). */
+  commandWrapper?: CommandWrapper;
 }
 
 interface SpawnOutcome {
@@ -78,7 +84,8 @@ export function buildArgs(spec: CloneSpec, opts: RunnerOptions = {}): string[] {
 /** Spawn one clone process and collect its outcome. Never rejects. */
 function spawnClone(spec: CloneSpec, opts: RunnerOptions): Promise<SpawnOutcome> {
   const cli = opts.cliPath ?? defaults.cliPath;
-  const args = buildArgs(spec, opts);
+  const built = buildArgs(spec, opts);
+  const [cmd, args] = opts.commandWrapper ? opts.commandWrapper(cli, built) : [cli, built];
   const spawnFn = opts.spawnImpl ?? spawn;
   const timeoutMs = spec.timeoutMs ?? defaults.timeoutMs;
 
@@ -88,7 +95,7 @@ function spawnClone(spec: CloneSpec, opts: RunnerOptions): Promise<SpawnOutcome>
     let timedOut = false;
     let settled = false;
 
-    const child: ChildProcess = spawnFn(cli, args, {
+    const child: ChildProcess = spawnFn(cmd, args, {
       env: { ...process.env, ...childDepthEnv() },
       stdio: ["ignore", "pipe", "pipe"],
       cwd: opts.cwd,

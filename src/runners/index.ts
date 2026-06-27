@@ -2,3 +2,11 @@
 
 export { CliRunner } from "./cli.ts";
 export { type SandboxRunnerOptions, type ExecFn, SandboxRunner } from "./sandbox.ts";
+export {
+  type ContainerConfig,
+  type ContainerMount,
+  DEFAULT_IMAGE,
+  DEFAULT_PIDS_LIMIT,
+  buildContainerArgs,
+  containerWrapper,
+} from "./container.ts";

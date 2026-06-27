@@ -16,6 +16,7 @@ import { ResultStore } from "../memory/store.ts";
 import { defaults } from "../config/defaults.ts";
 import { CliRunner } from "../runners/cli.ts";
 import { SandboxRunner } from "../runners/sandbox.ts";
+import type { ContainerConfig } from "../runners/container.ts";
 import { type SafetyConfig, type ActionOutcome, processActions } from "../safety/gate.ts";
 
 export interface DecomposeContext {
@@ -64,6 +65,8 @@ export interface RunJobOptions<G, T, O> {
   isolation?: IsolationLevel;
   /** Git repo root for worktree isolation (defaults to process.cwd()). */
   repoRoot?: string;
+  /** Container isolation config (used when isolation resolves to "container"). */
+  container?: ContainerConfig;
   /** Safety layer: action policy, approval channel, broker, audit, kill switch. */
   safety?: SafetyConfig;
   /** Inject a fully custom runner (advanced; overrides the default CLI+sandbox). */
@@ -132,6 +135,8 @@ export async function runJob<G, T = unknown, O = unknown>(
       inner: new CliRunner(opts.runner),
       defaultLevel: opts.isolation ?? defaults.isolation,
       repoRoot: opts.repoRoot,
+      runnerOptions: opts.runner,
+      container: opts.container,
     });
   const runFn: RunFn<T> =
     opts.runFn ??

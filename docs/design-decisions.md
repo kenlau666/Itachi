@@ -107,7 +107,7 @@ stay-on-Haiku) and their trade-offs.
 ---
 
 ## ADR-0007 — Safety: capability containment over behavioral trust
-**Date:** 2026-06-27 · **Status:** Accepted — Phases 1–3 implemented, 4–5 pending
+**Date:** 2026-06-27 · **Status:** Accepted — Phases 1–4 implemented, Phase 5 (VM) pending
 
 **Context.** The intended use is a high-autonomy "self-clone" with broad access.
 A capable open-ended agent cannot be *guaranteed* well-behaved by rules — so the

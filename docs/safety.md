@@ -1,8 +1,9 @@
 # Safety & Control Model
 
-> **Status: Phases 1–3 implemented; Phases 4–5 (container/VM) pending.** The
-> control model for running a high-autonomy "self-clone." Decision record:
-> [ADR-0007](design-decisions.md#adr-0007).
+> **Status: Phases 1–4 implemented; Phase 5 (VM) pending.** The control model
+> for running a high-autonomy "self-clone." Decision record:
+> [ADR-0007](design-decisions.md#adr-0007). Container usage:
+> [../docker/README.md](../docker/README.md).
 
 ## Local now, cloud soon (design consequence)
 
@@ -14,7 +15,7 @@ orchestrator to the cloud is a config swap, not a rewrite:
 | Approval (`ApprovalChannel`) | `CliPromptChannel` / `AutoDenyChannel` | `CallbackChannel` → webhook / Slack / web UI |
 | Audit (`AuditSink`) | `JsonlAuditSink` (file) | durable object-store / log-service sink |
 | Credentials (`ActionBroker`) | `HandlerBroker` (env-backed) | secrets-manager-backed broker |
-| Containment (`IsolationLevel`) | `worktree` | `container` (portable!) → `vm` |
+| Containment (`IsolationLevel`) | `container` (portable!) ✅ | same backend, cloud orchestrator → `vm` |
 
 The `container` tier is **portable** — the same `SandboxRunner` backend runs on
 local Docker and on a cloud orchestrator, so Phase 4 work carries over directly.
@@ -178,7 +179,12 @@ control it. Optional hash-chaining for tamper-evidence.
 3. ✅ **Policy + approval gate + broker** — `safety/{policy,approval,broker,gate}.ts`,
    wired into `runJob` via `opts.safety`. Clones propose `actions`; the gate
    classifies → approves → executes. Fails closed.
-4. ⏳ **Container isolation + egress allowlist** — strong containment + anti-exfiltration.
+4. ✅ **Container isolation + egress allowlist** — `runners/container.ts`
+   (`buildContainerArgs` pure + `containerWrapper`); wraps the clone in
+   `docker run` with own FS, no host secrets, resource caps, controllable
+   network. Egress allow-listing = bring a proxy-restricted network (see
+   [../docker/README.md](../docker/README.md)). Reference image:
+   `docker/clone.Dockerfile`.
 5. ⏳ **VM / cloud sandbox** — strongest tier, optional.
 
 Phases 1–3 cover ~80% of the risk and are pure additions to the existing seams.

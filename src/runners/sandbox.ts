@@ -11,6 +11,9 @@ import { spawn } from "node:child_process";
 import type { CloneRunner, RunContext } from "../core/runner-types.ts";
 import type { CloneSpec, IsolationLevel } from "../core/clone.ts";
 import { type CloneResult, failedResult } from "../core/result.ts";
+import type { RunnerOptions } from "../core/runner.ts";
+import { CliRunner } from "./cli.ts";
+import { type ContainerConfig, type ContainerMount, containerWrapper } from "./container.ts";
 
 export type ExecFn = (
   cmd: string,
@@ -39,6 +42,10 @@ export interface SandboxRunnerOptions {
   workdirBase?: string;
   /** Injectable for tests. */
   exec?: ExecFn;
+  /** Base runner options (cliPath, permissionMode, spawnImpl) for container runs. */
+  runnerOptions?: RunnerOptions;
+  /** Container isolation config (Phase 4). */
+  container?: ContainerConfig;
 }
 
 interface Box {
@@ -60,13 +67,16 @@ export class SandboxRunner implements CloneRunner {
     if (level === "inherit") {
       return this.opts.inner.run(spec, index, ctx);
     }
-    if (level === "container" || level === "vm") {
+    if (level === "container") {
+      return this.runInContainer(spec, index, ctx);
+    }
+    if (level === "vm") {
       return failedResult(
         spec.key,
         spec.role,
         spec.model,
         "failed",
-        `isolation "${level}" not implemented yet (Phase ${level === "container" ? 4 : 5}); use "worktree" or "inherit"`,
+        `isolation "vm" not implemented yet (Phase 5); use "container", "worktree", or "inherit"`,
       );
     }
 
@@ -90,6 +100,25 @@ export class SandboxRunner implements CloneRunner {
     } finally {
       await box.dispose();
     }
+  }
+
+  /** Run the clone inside a container. The clone sees only the mounted work
+   *  path, no host secrets, and the configured network. */
+  private runInContainer(spec: CloneSpec, index: number, ctx: RunContext): Promise<CloneResult> {
+    const cfg = this.opts.container ?? {};
+    const hostPath = cfg.workMount?.hostPath ?? spec.addDirs?.[0];
+    const containerPath = cfg.workMount?.containerPath ?? "/work";
+    const mount: ContainerMount | null = hostPath
+      ? { hostPath, containerPath, readOnly: cfg.workMount?.readOnly }
+      : null;
+
+    const runner = new CliRunner({
+      ...this.opts.runnerOptions,
+      commandWrapper: containerWrapper(cfg, mount),
+    });
+    // Inside the container the clone is scoped to the container work path only.
+    const scoped: CloneSpec = { ...spec, addDirs: mount ? [containerPath] : [] };
+    return runner.run(scoped, index, ctx);
   }
 
   private async provisionWorktree(spec: CloneSpec, index: number): Promise<Box> {
