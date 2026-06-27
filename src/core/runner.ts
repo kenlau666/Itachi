@@ -14,7 +14,7 @@ import type { ChildProcess } from "node:child_process";
 import { defaults } from "../config/defaults.ts";
 import { childDepthEnv } from "./depth.ts";
 import type { CloneSpec } from "./clone.ts";
-import type { CloneResult, CloneMeta, CloneStatus } from "./result.ts";
+import { type CloneResult, type CloneMeta, type CloneStatus, failedResult } from "./result.ts";
 
 /** Rewrites the (command, args) pair just before spawn — e.g. to wrap the
  *  `claude` invocation in `docker run …`. Identity by default. */
@@ -30,10 +30,14 @@ export interface RunnerOptions {
   permissionMode?: string;
   /** Working directory for the spawned process (sandbox sets this). */
   cwd?: string;
-  /** Kill switch — aborting SIGKILLs the in-flight clone process. */
+  /** Kill switch — aborting SIGKILLs the in-flight clone process (group). */
   signal?: AbortSignal;
   /** Wrap the spawn command (e.g. run the clone inside a container). */
   commandWrapper?: CommandWrapper;
+  /** Extra teardown on timeout/abort — e.g. `docker kill <name>` for a
+   *  container, since SIGKILLing the `docker` client does not stop the
+   *  daemon-run container. Invoked alongside the process-group kill. */
+  onKill?: () => void;
 }
 
 interface SpawnOutcome {
@@ -99,13 +103,28 @@ function spawnClone(spec: CloneSpec, opts: RunnerOptions): Promise<SpawnOutcome>
       env: { ...process.env, ...childDepthEnv() },
       stdio: ["ignore", "pipe", "pipe"],
       cwd: opts.cwd,
+      // Own process group so we can SIGKILL the clone AND its descendant tool
+      // subprocesses (and the docker client), not just the immediate child.
+      detached: true,
     });
 
     const kill = () => {
+      // Container teardown first (docker kill <name>): SIGKILLing the docker
+      // client below does not stop the daemon-managed container.
       try {
-        child.kill("SIGKILL");
+        opts.onKill?.();
       } catch {
-        /* process already gone */
+        /* best effort */
+      }
+      try {
+        if (typeof child.pid === "number") process.kill(-child.pid, "SIGKILL");
+        else child.kill("SIGKILL");
+      } catch {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          /* process already gone */
+        }
       }
     };
 
@@ -280,8 +299,16 @@ export async function runClone<T = unknown>(
   const maxAttempts = Math.max(1, spec.maxAttempts ?? defaults.maxAttempts);
   let last: CloneResult<T> | null = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    // Don't spawn (or re-spawn) once the kill switch has fired.
+    if (opts.signal?.aborted) {
+      return (
+        last ?? failedResult<T>(spec.key, spec.role, spec.model, "failed", "aborted before attempt", attempt)
+      );
+    }
     const res = await runOnce<T>(spec, opts, attempt);
     if (res.status === "ok" || !isTransient(res.status)) return res;
+    // A transient failure that coincides with an abort must not be retried.
+    if (opts.signal?.aborted) return res;
     last = res;
   }
   return last as CloneResult<T>;

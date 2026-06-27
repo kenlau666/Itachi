@@ -94,9 +94,11 @@ export class SandboxRunner implements CloneRunner {
       );
     }
     try {
-      // Scope the clone to the worktree: it can only touch this directory.
+      // Scope the clone to the worktree: set BOTH the project root (cwd) and
+      // the allowed dir to the worktree. addDirs alone does not move the root,
+      // so without cwd the clone would edit the real repo in place.
       const scoped: CloneSpec = { ...spec, addDirs: [box.cwd] };
-      return await this.opts.inner.run(scoped, index, ctx);
+      return await this.opts.inner.run(scoped, index, { ...ctx, cwd: box.cwd });
     } finally {
       await box.dispose();
     }
@@ -106,15 +108,25 @@ export class SandboxRunner implements CloneRunner {
    *  path, no host secrets, and the configured network. */
   private runInContainer(spec: CloneSpec, index: number, ctx: RunContext): Promise<CloneResult> {
     const cfg = this.opts.container ?? {};
+    const runtime = cfg.runtime ?? "docker";
     const hostPath = cfg.workMount?.hostPath ?? spec.addDirs?.[0];
     const containerPath = cfg.workMount?.containerPath ?? "/work";
     const mount: ContainerMount | null = hostPath
       ? { hostPath, containerPath, readOnly: cfg.workMount?.readOnly }
       : null;
 
+    // Deterministic name so the kill switch can `docker kill` the container —
+    // SIGKILLing the docker client alone leaves the container running.
+    const safeKey = spec.key.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const name = `itachi-${safeKey}-${index}`;
+
     const runner = new CliRunner({
       ...this.opts.runnerOptions,
-      commandWrapper: containerWrapper(cfg, mount),
+      commandWrapper: containerWrapper(cfg, mount, name),
+      onKill: () => {
+        // Fire-and-forget teardown of the actual container.
+        void this.exec(runtime, ["kill", name]);
+      },
     });
     // Inside the container the clone is scoped to the container work path only.
     const scoped: CloneSpec = { ...spec, addDirs: mount ? [containerPath] : [] };
@@ -127,6 +139,12 @@ export class SandboxRunner implements CloneRunner {
     const safeKey = spec.key.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = `${base}/${safeKey}-${index}`;
 
+    // The path is deterministic per (job,role,index), so a crash on a prior run
+    // can leave a stale worktree that would make `add` fail forever. Clear any
+    // stale registration/dir first (best effort) before adding.
+    await this.exec("git", ["-C", root, "worktree", "prune"]);
+    await this.exec("git", ["-C", root, "worktree", "remove", "--force", path]);
+
     const add = await this.exec("git", ["-C", root, "worktree", "add", "--detach", path, "HEAD"]);
     if (add.code !== 0) {
       throw new Error(`git worktree add failed: ${add.stderr.trim() || `exit ${add.code}`}`);
@@ -135,7 +153,12 @@ export class SandboxRunner implements CloneRunner {
     return {
       cwd: path,
       dispose: async () => {
-        await this.exec("git", ["-C", root, "worktree", "remove", "--force", path]);
+        const removed = await this.exec("git", ["-C", root, "worktree", "remove", "--force", path]);
+        // If remove failed (e.g. busy), prune so the registration doesn't wedge
+        // the next run of this key.
+        if (removed.code !== 0) {
+          await this.exec("git", ["-C", root, "worktree", "prune"]);
+        }
       },
     };
   }

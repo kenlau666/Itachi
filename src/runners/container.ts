@@ -45,16 +45,21 @@ export interface ContainerConfig {
 export const DEFAULT_IMAGE = "itachi-clone:latest";
 export const DEFAULT_PIDS_LIMIT = 256;
 
-/** Pure: turn a container config + clone argv into a runtime invocation. */
+/** Pure: turn a container config + clone argv into a runtime invocation.
+ *  `name` (when given) lets the kill switch target the container directly via
+ *  `docker kill <name>` — SIGKILLing the client does not stop the container. */
 export function buildContainerArgs(
   cfg: ContainerConfig,
   mount: ContainerMount | null,
   cli: string,
   claudeArgs: string[],
+  name?: string,
 ): { cmd: string; args: string[] } {
   const runtime = cfg.runtime ?? "docker";
-  const args: string[] = ["run", "--rm"];
+  // --init: reap zombies so a hung clone can't leave defunct PIDs.
+  const args: string[] = ["run", "--rm", "--init"];
 
+  if (name) args.push("--name", name);
   if (cfg.network) args.push("--network", cfg.network);
   if (cfg.memory) args.push("--memory", cfg.memory);
   if (cfg.cpus) args.push("--cpus", cfg.cpus);
@@ -73,9 +78,13 @@ export function buildContainerArgs(
   return { cmd: runtime, args };
 }
 
-export function containerWrapper(cfg: ContainerConfig, mount: ContainerMount | null): CommandWrapper {
+export function containerWrapper(
+  cfg: ContainerConfig,
+  mount: ContainerMount | null,
+  name?: string,
+): CommandWrapper {
   return (cli, claudeArgs) => {
-    const { cmd, args } = buildContainerArgs(cfg, mount, cli, claudeArgs);
+    const { cmd, args } = buildContainerArgs(cfg, mount, cli, claudeArgs, name);
     return [cmd, args];
   };
 }

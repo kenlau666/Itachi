@@ -8,7 +8,7 @@ import { type RunnerOptions, runClone } from "../core/runner.ts";
 import type { CloneRunner, RunContext } from "../core/runner-types.ts";
 import type { CloneSpec } from "../core/clone.ts";
 import type { CloneResult } from "../core/result.ts";
-import { nowIso } from "../safety/audit.ts";
+import { nowIso, safeRecord } from "../safety/audit.ts";
 
 export class CliRunner implements CloneRunner {
   private opts: RunnerOptions;
@@ -17,7 +17,9 @@ export class CliRunner implements CloneRunner {
   }
 
   async run(spec: CloneSpec, _index: number, ctx: RunContext = {}): Promise<CloneResult> {
-    ctx.audit?.record({
+    // safeRecord: an audit-write failure must never crash the orchestrator or
+    // fail an otherwise-good clone (the audit log is not the safety control).
+    await safeRecord(ctx.audit, {
       ts: nowIso(),
       type: "spawn",
       cloneKey: spec.key,
@@ -30,9 +32,13 @@ export class CliRunner implements CloneRunner {
       },
     });
 
-    const result = await runClone(spec, { ...this.opts, signal: ctx.signal });
+    const result = await runClone(spec, {
+      ...this.opts,
+      signal: ctx.signal,
+      cwd: ctx.cwd ?? this.opts.cwd,
+    });
 
-    ctx.audit?.record({
+    await safeRecord(ctx.audit, {
       ts: nowIso(),
       type: "result",
       cloneKey: spec.key,

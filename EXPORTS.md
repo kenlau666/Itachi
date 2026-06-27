@@ -33,6 +33,7 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `buildContainerArgs` | runners/container.ts | `(cfg, mount, cli, claudeArgs) => {cmd, args}` | Pure: container config + clone argv → runtime invocation |
 | `containerWrapper` | runners/container.ts | `(cfg, mount) => CommandWrapper` | Wrap a clone's `claude` call in `docker run …` |
 | `nowIso` | safety/audit.ts | `() => string` | ISO timestamp for audit events |
+| `safeRecord` | safety/audit.ts | `(sink, event) => Promise<void>` | Record an audit event, swallowing sink failures |
 
 ## Exported Classes
 
@@ -83,6 +84,7 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `defaults` | config/defaults.ts | maxConcurrency=5, depthLimit=2, timeoutMs=300000, maxBudgetUsd=1.0, maxAttempts=2, isolation="inherit" |
 | `summarySchema`, `findingsSchema`, `digestSchema` | memory/schemas.ts | Shared JSON-Schema literals for clone output |
 | `REVERSIBLE_DEFAULTS` | safety/policy.ts | Kinds auto-approved by default (`noop`, `log`, `fs.read`, `fs.write.sandbox`) |
+| `MAX_ACTIONS_PER_CLONE` | safety/gate.ts | Per-clone proposed-action cap (`50`) — bounds the gate against giant arrays |
 | `DEFAULT_IMAGE` / `DEFAULT_PIDS_LIMIT` | runners/container.ts | `itachi-clone:latest` / `256` |
 
 ---

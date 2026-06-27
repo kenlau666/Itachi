@@ -68,9 +68,12 @@ test("worktree: provisions, scopes addDirs to the worktree, then disposes", asyn
   // addDirs was rewritten to the worktree only — clone can't touch /original.
   assert.deepEqual(inner.lastSpec?.addDirs, [expectedPath]);
   assert.deepEqual(res.payload, { addDirs: [expectedPath] });
+  // cwd (the real isolation boundary) was set to the worktree.
+  assert.equal(inner.lastCtx?.cwd, expectedPath);
 
-  // git worktree add then remove.
-  assert.deepEqual(calls[0], ["git", "-C", "/repo", "worktree", "add", "--detach", expectedPath, "HEAD"]);
+  // worktree add happens, and dispose removes it last.
+  const addCall = calls.find((c) => c.includes("add"));
+  assert.deepEqual(addCall, ["git", "-C", "/repo", "worktree", "add", "--detach", expectedPath, "HEAD"]);
   assert.deepEqual(calls.at(-1), ["git", "-C", "/repo", "worktree", "remove", "--force", expectedPath]);
 });
 

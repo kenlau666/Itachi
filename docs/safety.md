@@ -212,6 +212,24 @@ Clones emit proposed effects in their output schema as
 `{ ..., actions: [{ id, kind, summary, params }] }`; a sandboxed clone with no
 creds/network physically cannot perform them itself — it is forced to propose.
 
+## Hardening (post adversarial review, 2026-06-27)
+
+A multi-agent adversarial review found 9 real defects; all are fixed:
+
+| Fix | What it addresses |
+|-----|-------------------|
+| Gate honors the kill switch | Once `signal` aborts, every proposed action is a hard deny — actions from already-finished clones no longer execute post-abort. |
+| Container teardown by name | Each container runs with `--name itachi-<key>-<index>` + `--init`; on abort/timeout the runner runs `docker kill <name>` (SIGKILLing the docker *client* alone left the container running). |
+| Worktree sets cwd | The clone's process `cwd` is the worktree (not just an extra `--add-dir`), so it can't edit the real repo. `RunContext.cwd` threads it through. |
+| Abort-aware retry | `runClone` refuses to (re)spawn once the signal is aborted. |
+| Gate loop robustness | `extractActions` validates each element; per-action `try/catch` denies-and-continues; capped at `MAX_ACTIONS_PER_CLONE`. |
+| Safe audit | `safeRecord` swallows sink failures (no orchestrator crash); JSONL written `0o600`. |
+| Worktree dispose | Prunes/removes stale worktrees before `add` and on dispose failure. |
+
+Process-group kill: clones spawn `detached` and are killed by group, so descendant tool subprocesses die too.
+
+Residual (minor): a dedicated `kill` audit event is not yet emitted on teardown.
+
 ## Open decision (for review)
 
 **Sandbox backend.** Recommended: **Docker/Podman** as the primary `container`

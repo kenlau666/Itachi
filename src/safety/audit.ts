@@ -33,13 +33,25 @@ export class MemoryAuditSink implements AuditSink {
   }
 }
 
-/** Local append-only JSONL file. Swap for a durable cloud sink in production. */
+/** Local append-only JSONL file. Swap for a durable cloud sink in production.
+ *  Created mode 0o600 — the log holds host paths and action summaries, so it
+ *  must not be world-readable on a shared host. */
 export class JsonlAuditSink implements AuditSink {
   private path: string;
   constructor(path: string) {
     this.path = path;
   }
   async record(event: AuditEvent): Promise<void> {
-    await appendFile(this.path, JSON.stringify(event) + "\n", "utf8");
+    await appendFile(this.path, JSON.stringify(event) + "\n", { encoding: "utf8", mode: 0o600 });
+  }
+}
+
+/** Record an event without ever letting a sink failure propagate. Audit writes
+ *  are best-effort observability, never a control that can break the flow. */
+export async function safeRecord(sink: AuditSink | undefined, event: AuditEvent): Promise<void> {
+  try {
+    await sink?.record(event);
+  } catch {
+    /* swallow — audit failure must not crash the orchestrator or fail a clone */
   }
 }

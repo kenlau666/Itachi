@@ -13,6 +13,9 @@ export interface RunContext {
   signal?: AbortSignal;
   /** Append-only event log. */
   audit?: AuditSink;
+  /** Working directory for the clone process (the sandbox sets this so the
+   *  clone's project root IS the isolation boundary, not just an extra dir). */
+  cwd?: string;
 }
 
 export interface CloneRunner {
