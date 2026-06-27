@@ -16,6 +16,7 @@ export {
 } from "./result.ts";
 export {
   type RunnerOptions,
+  type CommandWrapper,
   buildArgs,
   interpretOutput,
   runClone,
