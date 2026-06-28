@@ -10,6 +10,7 @@ export * from "./runners/index.ts";
 export * from "./safety/index.ts";
 export * from "./roles/index.ts";
 export * from "./patterns/index.ts";
+export * from "./verify/index.ts";
 export { ResultStore } from "./memory/store.ts";
 export { type ParsedKey, jobKey, parseKey } from "./memory/keys.ts";
 export * from "./memory/schemas.ts";

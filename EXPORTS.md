@@ -34,6 +34,9 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `containerWrapper` | runners/container.ts | `(cfg, mount) => CommandWrapper` | Wrap a clone's `claude` call in `docker run …` |
 | `nowIso` | safety/audit.ts | `() => string` | ISO timestamp for audit events |
 | `safeRecord` | safety/audit.ts | `(sink, event) => Promise<void>` | Record an audit event, swallowing sink failures |
+| `compileCases` | verify/cases.ts | `(criteria: string, opts?: CompileOptions) => Promise<CompileOutcome>` | Compile human acceptance criteria into machine-checkable test cases (via `runClone`) |
+| `runGradient` | verify/gradient.ts | `(cases, target, opts?) => Promise<Gradient>` | Score a target against cases → pass/fail + `passRate` (the progress gradient) |
+| `exactCompare` | verify/gradient.ts | `(expected, actual) => boolean` | Default case comparison (trimmed exact match) |
 
 ## Exported Classes
 
@@ -74,6 +77,8 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `ParsedKey` | memory/keys.ts | Parsed `job/role/index` parts |
 | `MapItemsGoal<I>` / `FanOutResearchGoal` / `Section` / `SplitBySectionGoal` | patterns/ | Goal inputs per decomposition pattern |
 | `Summary` / `Findings` / `Digest` | memory/schemas.ts | Payload shapes for the shared schemas |
+| `TestCase` / `CompileOptions` / `CompileOutcome` | verify/cases.ts | One checkable case; compiler options; cases + raw envelope |
+| `CompareFn` / `Target` / `CaseRun` / `Gradient` / `GradientOptions` | verify/gradient.ts | Comparison fn; target under test; per-case run; gradient result; options |
 
 ## Exported Constants
 
@@ -85,6 +90,7 @@ Shadow Clone Framework — spawn, scope, and merge parallel Claude Code subagent
 | `MODELS` / `ROLE_MODELS` | config/models.ts | Model registry; default model per role |
 | `defaults` | config/defaults.ts | maxConcurrency=5, depthLimit=2, timeoutMs=300000, maxBudgetUsd=1.0, maxAttempts=2, isolation="inherit" |
 | `summarySchema`, `findingsSchema`, `digestSchema` | memory/schemas.ts | Shared JSON-Schema literals for clone output |
+| `casesSchema` | verify/cases.ts | JSON-Schema literal for the compiler's output (`{ cases: [...] }`) |
 | `REVERSIBLE_DEFAULTS` | safety/policy.ts | Kinds auto-approved by default (`noop`, `log`, `fs.read`, `fs.write.sandbox`) |
 | `MAX_ACTIONS_PER_CLONE` | safety/gate.ts | Per-clone proposed-action cap (`50`) — bounds the gate against giant arrays |
 | `DEFAULT_IMAGE` / `DEFAULT_PIDS_LIMIT` | runners/container.ts | `itachi-clone:latest` / `256` |

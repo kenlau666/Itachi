@@ -14,6 +14,7 @@ This file is the router — read the deep doc for your task, don't load all of t
 | Running a high-autonomy clone safely | [docs/safety.md](docs/safety.md) (isolation, approval gate, kill switch) |
 | Adding a role / pattern / schema / example | [docs/extending.md](docs/extending.md) |
 | Planning future work (e.g. non-Claude models) | [docs/roadmap.md](docs/roadmap.md) |
+| Building/using the verification loop (criteria → cases → gradient) | [docs/verification.md](docs/verification.md) |
 | Using the public API | [EXPORTS.md](EXPORTS.md) |
 
 Knowledge-base conventions (how docs grow): [docs/README.md](docs/README.md).
@@ -46,6 +47,7 @@ Knowledge-base conventions (how docs grow): [docs/README.md](docs/README.md).
 | `src/safety/` | Capability containment: audit, policy, approval, broker, gate | `gate.ts`, `policy.ts`, `broker.ts`, `approval.ts`, `audit.ts` |
 | `src/roles/` | Reusable clone profiles (model + tool scope + system prompt) | `role.ts`, `executor.ts`, `researcher.ts`, `writer.ts`, `judge.ts` |
 | `src/patterns/` | Decomposition strategies (goal → `CloneSpec[]`) | `map-items.ts`, `fan-out-research.ts`, `split-by-section.ts` |
+| `src/verify/` | Thin verification loop: criteria→cases compiler + gradient scorer | `cases.ts`, `gradient.ts` |
 | `src/memory/` | Orchestrator-owned result store, key convention, shared schemas | `store.ts`, `keys.ts`, `schemas.ts` |
 | `src/config/` | Framework defaults and model/role strategy | `defaults.ts`, `models.ts` |
 | `examples/` | `01-parallel-file-summary` runs end-to-end; `02`/`03` are stubs | `01-parallel-file-summary/run.ts` |
